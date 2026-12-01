@@ -3,25 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Polite Craft Settings</title>
+  <title>GitHub 得体英文</title>
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
   <header>
     <div class="logo-row">
-      <span class="logo-icon">🔤</span>
-      <h1>Polite Craft</h1>
+      <img class="logo-icon" src="icons/icon-48.png" alt="" width="24" height="24" />
+      <h1>GitHub 得体英文</h1>
     </div>
   </header>
 
   <section class="settings-section">
     <h2>API</h2>
     <div class="field">
-      <label for="apiBaseUrl">Base URL</label>
-      <div class="input-suffix-wrapper">
-        <input type="text" id="apiBaseUrl" placeholder="https://api.deepseek.com/v1" autocomplete="off" />
-        <span class="input-suffix">/chat/completions</span>
-      </div>
+      <label for="apiProvider">API Provider</label>
+      <select id="apiProvider">
+        <option value="deepseek">DeepSeek</option>
+        <option value="aliyun">阿里云百炼</option>
+      </select>
     </div>
     <div class="field">
       <label for="apiKey">API Key</label>

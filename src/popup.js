@@ -7,32 +7,74 @@
   "use strict";
 
   const apiKeyInput = document.getElementById("apiKey");
-  const apiBaseUrlInput = document.getElementById("apiBaseUrl");
+  const apiProviderSelect = document.getElementById("apiProvider");
   const modelInput = document.getElementById("model");
   const toneSelect = document.getElementById("defaultTone");
   const relSelect = document.getElementById("defaultRelationship");
   const saveBtn = document.getElementById("saveBtn");
   const saveStatus = document.getElementById("saveStatus");
 
+  // ─── Provider configuration ───────────────────────────────────────────
+
+  const PROVIDER_CONFIG = {
+    deepseek: {
+      name: "DeepSeek",
+      baseUrl: "https://api.deepseek.com/v1",
+      defaultModel: "deepseek-flash"
+    },
+    aliyun: {
+      name: "阿里云百炼",
+      baseUrl: "https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1",
+      defaultModel: "deepseek-v4.1-flash"
+    }
+  };
+
   // ─── Load saved settings ──────────────────────────────────────────────
 
   chrome.storage.local.get(
-    ["apiKey", "apiBaseUrl", "model", "tone", "relationship"],
+    ["apiKey", "apiProvider", "apiBaseUrl", "model", "tone", "relationship"],
     (items) => {
       if (items.apiKey) apiKeyInput.value = items.apiKey;
-      if (items.apiBaseUrl) apiBaseUrlInput.value = items.apiBaseUrl;
-      if (items.model) modelInput.value = items.model;
+
+      // Resolve provider: stored value → backward compat → default
+      let provider = items.apiProvider;
+      if (!provider && items.apiBaseUrl) {
+        for (const [id, cfg] of Object.entries(PROVIDER_CONFIG)) {
+          if (items.apiBaseUrl.includes(new URL(cfg.baseUrl).hostname)) {
+            provider = id;
+            break;
+          }
+        }
+      }
+      provider = provider || "deepseek";
+      apiProviderSelect.value = provider;
+
+      if (items.model) {
+        modelInput.value = items.model;
+      } else {
+        modelInput.value = PROVIDER_CONFIG[provider].defaultModel;
+      }
+
       if (items.tone) toneSelect.value = items.tone;
       if (items.relationship) relSelect.value = items.relationship;
     }
   );
 
+  // ─── Model linkage on provider change ─────────────────────────────────
+
+  apiProviderSelect.addEventListener("change", () => {
+    const provider = apiProviderSelect.value;
+    modelInput.value = PROVIDER_CONFIG[provider].defaultModel;
+  });
+
   // ─── Save ─────────────────────────────────────────────────────────────
 
   saveBtn.addEventListener("click", async () => {
     const apiKey = apiKeyInput.value.trim();
-    const apiBaseUrl = apiBaseUrlInput.value.trim().replace(/\/+$/, ""); // strip trailing slash
-    const model = modelInput.value.trim() || "deepseek-chat";
+    const provider = apiProviderSelect.value;
+    const config = PROVIDER_CONFIG[provider];
+    const apiBaseUrl = config.baseUrl;
+    const model = modelInput.value.trim() || config.defaultModel;
     const tone = toneSelect.value;
     const relationship = relSelect.value;
 
@@ -71,7 +113,7 @@
     }
 
     // Save to storage
-    chrome.storage.local.set({ apiKey, apiBaseUrl, model, tone, relationship }, () => {
+    chrome.storage.local.set({ apiKey, apiProvider: provider, apiBaseUrl, model, tone, relationship }, () => {
       saveStatus.textContent = "✓ Saved";
       saveStatus.className = "save-status success";
       saveBtn.disabled = false;

@@ -58,7 +58,11 @@ function section(name) { console.log("\n▸ " + name); }
   console.log("  Fixture: " + path.basename(FIXTURE));
   console.log("=".repeat(60));
 
-  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  const browser = await chromium.launch({
+    channel: "chrome",
+    headless: true,
+    args: ["--no-sandbox", "--disable-gpu"],
+  });
   let page;
   try {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });

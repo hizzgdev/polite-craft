@@ -5,4 +5,7 @@ dist/
 *.log
 .env
 .env.*
+tmp/
+.github-token
+.github-auth.json
 github-example.html

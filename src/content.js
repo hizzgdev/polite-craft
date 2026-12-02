@@ -79,7 +79,10 @@
     'form.js-comment-update textarea',
     '#discussion_bucket textarea',
     '#all_commit_comments textarea',
-    '.review-comment textarea'
+    '.review-comment textarea',
+    // Modern GitHub (2024+): Primer React comment form
+    'form[aria-label="Add comment form"] textarea',
+    '[class*="prc-Textarea-TextArea"]'
   ].join(", ");
 
   function isGitHubCommentInput(el) {
@@ -87,7 +90,9 @@
       '[data-testid="comment-composer"], #react-issue-comment-composer, '
       + 'form.js-new-comment-form, form.js-comment-update, '
       + '#discussion_bucket, #all_commit_comments, .review-comment, '
-      + 'td[role="dialog"], .review-thread-reply'
+      + 'td[role="dialog"], .review-thread-reply, '
+      + '#issue-comment-box, form[aria-label="Add comment form"], '
+      + '.js-slash-command-surface'
     );
   }
 
@@ -250,7 +255,7 @@
     let inserted = false;
 
     // Strategy 1: New GitHub React composer - insert after composer body, before footer
-    const commentComposer = textarea.closest('[data-testid="comment-composer"], #react-issue-comment-composer');
+    const commentComposer = textarea.closest('[data-testid="comment-composer"], #react-issue-comment-composer, form[aria-label="Add comment form"]');
     const markdownInput = textarea.closest('.MarkdownInput-module__inputWrapper__vOI3M, [class*="MarkdownInput"][class*="inputWrapper"]');
     if (commentComposer) {
       const footer = commentComposer.querySelector('[data-testid="markdown-editor-footer"], [class*="Footer-module__footer"]');
@@ -286,12 +291,32 @@
     if (!inserted) {
       const inlineForm = textarea.closest('form.js-inline-comment-form');
       if (inlineForm) {
-        const actions = inlineForm.querySelector('.form-actions');
+        // Legacy: .form-actions; modern: markdown-editor-footer
+        const actions = inlineForm.querySelector(
+          '.form-actions, [data-testid="markdown-editor-footer"]'
+        );
         if (actions) {
           actions.before(toolbar);
           inserted = true;
-          console.log("[Polite Craft] Inserted before form actions (PR review thread reply)");
+          console.log("[Polite Craft] Inserted before form actions / footer (PR review thread reply)");
         }
+      }
+    }
+
+    // Strategy 1e: Search upward for the markdown-editor-footer
+    // Modern GitHub inline replies have no <form> parent — the textarea
+    // and footer sit in a shared container. Walk up ancestors to find it.
+    if (!inserted) {
+      let ancestor = textarea.parentElement;
+      while (ancestor) {
+        const footer = ancestor.querySelector('[data-testid="markdown-editor-footer"]');
+        if (footer) {
+          footer.before(toolbar);
+          inserted = true;
+          console.log("[Polite Craft] Inserted before footer (upward search)");
+          break;
+        }
+        ancestor = ancestor.parentElement;
       }
     }
 
@@ -357,8 +382,10 @@
       } else {
         el.value = text;
       }
+      // Only dispatch "input" — React onChange maps to native "input".
+      // Do NOT also dispatch "change": GitHub may have its own "change"
+      // listeners (draft auto-save etc.) that would double-process the value.
       el.dispatchEvent(new Event("input", { bubbles: true }));
-      el.dispatchEvent(new Event("change", { bubbles: true }));
     } else {
       // contenteditable
       el.textContent = text;
@@ -568,6 +595,22 @@
     if (inputEl.dataset.politeReplyInjected === "true") {
       KNOWN_TEXTAREAS.add(inputEl);
       return;
+    }
+
+    // If a toolbar already exists in this comment container, it's stale —
+    // GitHub React replaced the old textarea after a comment was submitted.
+    // Remove the stale toolbar so createToolbar can inject a fresh one.
+    const commentBox = inputEl.closest(
+      '[data-testid="comment-composer"], #react-issue-comment-composer, '
+      + 'td[role="dialog"], form.js-inline-comment-form, .review-comment, '
+      + '#issue-comment-box, form[aria-label="Add comment form"]'
+    );
+    if (commentBox) {
+      const stale = commentBox.querySelector(".polite-craft-toolbar");
+      if (stale) {
+        console.log("[Polite Craft] Removing stale toolbar from container");
+        stale.remove();
+      }
     }
 
     const toolbar = createToolbar(inputEl);

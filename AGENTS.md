@@ -33,9 +33,19 @@ Settings (API key, default tone/relationship) live in `chrome.storage.local` via
 ```bash
 npm install
 npm run build      # required after src/ changes
-npm test           # node tests/background.test.js && node tests/content.test.js
-npm run test:e2e   # build + python3 tests/test_extension.py
+npm test           # node tests/background.test.js && node tests/content.test.js  (66 unit tests)
+npm run test:ui    # Playwright test against real page fragment (11 UI tests)
 ```
+
+## Testing against real GitHub DOM
+
+`tests/ui-test-github.js` loads `tests/fixtures/github-pr.html` (a saved GitHub PR page), injects the extension, and verifies every comment textarea gets a toolbar in the correct position.
+
+When GitHub changes its UI:
+1. Disable the extension, save the affected page as "Webpage, Complete"
+2. Replace `tests/fixtures/github-pr.html`
+3. Run `npm run test:ui` — failures indicate selectors that need updating
+4. Re-enable the extension after saving
 
 ## Conventions
 
@@ -51,8 +61,8 @@ Current: `storage`, `https://github.com/*`, `https://api.deepseek.com/*`. Any ne
 
 ## Sensitive data
 
-- Do not add real API keys, session dumps, or saved authenticated HTML (e.g. full GitHub page snapshots).
-- Use `tests/fixtures/mock-github-page.html` for synthetic DOM tests.
+- Do not add real API keys, session dumps, or saved authenticated HTML (e.g. full GitHub page snapshots with login cookies).
+- Use `tests/fixtures/github-pr.html` for DOM tests. Save pages with the extension DISABLED to avoid embedding stale toolbars in the fixture.
 
 ## Docs
 

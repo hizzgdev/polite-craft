@@ -3,7 +3,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node tests/background.test.js && node tests/content.test.js",
-    "test:e2e": "npm run build && python3 tests/test_extension.py"
+    "test:ui": "node tests/ui-test-github.js"
   },
   "devDependencies": {
     "jsdom": "^29.1.1"

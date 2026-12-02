@@ -3,7 +3,8 @@
   "scripts": {
     "build": "node scripts/build.js",
     "test": "node tests/background.test.js && node tests/content.test.js",
-    "test:ui": "node tests/ui-test-github.js"
+    "test:ui": "node tests/ui-test-github.js",
+    "release": "node scripts/release.js"
   },
   "devDependencies": {
     "jsdom": "^29.1.1"

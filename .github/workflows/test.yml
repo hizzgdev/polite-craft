@@ -26,15 +26,15 @@ jobs:
       - name: UI tests
         id: ui-test
         run: |
-          npm run test:ui
-          echo "EXIT_CODE=$?" >> "$GITHUB_OUTPUT"
-        continue-on-error: true
+          EXIT_CODE=0
+          npm run test:ui || EXIT_CODE=$?
+          echo "EXIT_CODE=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
 
-      - name: Fail on real test failures
+      - name: Fail on test failures (exit code 1)
         if: steps.ui-test.outputs.EXIT_CODE == '1'
         run: exit 1
 
-      - name: Create issue for stale fixture
+      - name: Create issue for stale fixture (exit code 2)
         if: steps.ui-test.outputs.EXIT_CODE == '2'
         uses: actions/github-script@v7
         with:

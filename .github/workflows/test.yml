@@ -23,9 +23,6 @@ jobs:
       - name: Unit tests
         run: npm test
 
-      - name: Install Playwright browsers
-        run: npx playwright install chromium --with-deps
-
       - name: UI tests
         id: ui-test
         run: |

@@ -49,22 +49,26 @@ jobs:
               labels: ["fixture-stale"],
             });
             if (issues.length === 0) {
+              const body = [
+                "The fixture at `tests/fixtures/github-pr.html` is more than 90 days old.",
+                "GitHub may have changed its DOM structure since it was saved.",
+                "",
+                "**Action:** Save a fresh copy of the PR page and replace the fixture:",
+                "1. Disable the Polite Craft extension",
+                "2. Open the test PR page",
+                "3. Save as \"Webpage, Complete\"",
+                "4. Replace `tests/fixtures/github-pr.html`",
+                "5. Run `npm run test:ui` to verify",
+                "6. Re-enable the extension",
+                "7. Close this issue",
+                "",
+                "_Auto-created by CI._",
+              ].join("\n");
               await github.rest.issues.create({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 title: "⚠️ GitHub page fixture is over 90 days old",
-                body: `The fixture at \`tests/fixtures/github-pr.html\` is more than 90 days old. GitHub may have changed its DOM structure since it was saved.
-
-**Action:** Save a fresh copy of the PR page and replace the fixture:
-1. Disable the Polite Craft extension
-2. Open the test PR page
-3. Save as "Webpage, Complete"
-4. Replace \`tests/fixtures/github-pr.html\`
-5. Run \`npm run test:ui\` to verify
-6. Re-enable the extension
-7. Close this issue
-
-_Auto-created by CI._`,
+                body,
                 labels: ["fixture-stale"],
               });
             }
